@@ -1,0 +1,161 @@
+# =============================================================================
+# 07_phylogeny.R
+# Bristol Bacteria Meat Mystery - Step 7: phylogenetic analysis
+#
+# Adapted from the R phylogenetics practical (coronavirus alignment):
+#   - pairwise distances and a neighbour-joining (NJ) starting tree
+#   - maximum-likelihood (ML) tree with optim.pml()
+#   - model comparison by AIC
+#   - bootstrap support with bootstrap.pml()
+#   - rooting with an outgroup
+# Changes from the practical: the data are amino acids, so protein models
+# (LG, WAG, JTT) are compared with modelTest() instead of JC vs HKY; tips are
+# coloured by sequence group; the tree and figures are saved to files.
+#
+# Input : results/tree_proteins_aligned.fasta  (Clustal Omega, Step 6)
+#         results/tree_labels.csv              (from 06_prepare_tree_input.py)
+#         results/groups_by_outlet.csv         (from 03_sequence_groups.R)
+# Output: results/phylogeny/model_test.csv     model comparison
+#         results/phylogeny/ml_tree.nwk        rooted ML tree with bootstrap support
+#         figures/fig3_ml_tree.png / .pdf      tree figure for the report
+#
+# Open Bristol-Bacteria-Meat-Mystery.Rproj, then run this script.
+# Bootstrapping can take several minutes.
+# =============================================================================
+
+
+# ---- 1. Packages ------------------------------------------------------------
+
+for (pkg in c("ape", "phangorn", "here")) {
+  if (!require(pkg, character.only = TRUE)) install.packages(pkg)
+  library(pkg, character.only = TRUE)
+}
+
+out_dir <- here("results", "phylogeny")
+dir.create(out_dir, showWarnings = FALSE)
+dir.create(here("figures"), showWarnings = FALSE)
+
+
+# ---- 2. Read the alignment and the tip labels -------------------------------
+
+aln <- read.phyDat(here("results", "tree_proteins_aligned.fasta"),
+                   format = "fasta", type = "AA")
+aln                     # number of sequences and alignment length
+
+labels <- read.csv(here("results", "tree_labels.csv"))
+outgroup <- labels$label[labels$type == "outgroup"]
+outgroup
+
+# every sequence in the alignment should have a label
+stopifnot(all(names(aln) %in% labels$label))
+
+
+# ---- 3. Choose a protein substitution model ----------------------------------
+# As in the practical, models are compared by AIC (lower = better), here for
+# the common protein models, with and without rate variation (+G) and
+# invariant sites (+I).
+
+mt <- modelTest(aln, model = c("LG", "WAG", "JTT"), multicore = FALSE)
+mt <- mt[order(mt$AIC), ]
+mt[, c("Model", "df", "logLik", "AIC")]
+write.csv(mt, file.path(out_dir, "model_test.csv"), row.names = FALSE)
+
+best_model <- mt$Model[1]
+base_model <- sub("\\+.*", "", best_model)        # e.g. "LG"
+use_gamma  <- grepl("\\+G", best_model)
+use_inv    <- grepl("\\+I", best_model)
+best_model
+
+
+# ---- 4. Neighbour-joining starting tree -------------------------------------
+
+dist_aa <- dist.ml(aln, model = base_model)
+nj_tree <- nj(dist_aa)                 
+
+
+# ---- 5. Maximum-likelihood tree ---------------------------------------------
+
+fit <- pml(nj_tree, data = aln, model = base_model,
+           k = if (use_gamma) 4 else 1,
+           inv = if (use_inv) 0.2 else 0)
+
+fit_ml <- optim.pml(fit,
+                    optGamma = use_gamma,
+                    optInv = use_inv,
+                    rearrangement = "NNI",
+                    control = pml.control(trace = 0))
+fit_ml
+
+
+# ---- 6. Bootstrap support ---------------------------------------------------
+# The alignment is resampled 100 times and the tree re-estimated each time;
+# the support for a branch is the percentage of bootstrap trees containing it.
+
+set.seed(123)
+bs <- bootstrap.pml(fit_ml, bs = 100, optNni = TRUE, multicore = FALSE,
+                    control = pml.control(trace = 0))
+
+
+# ---- 7. Root with the outgroup and add support values -----------------------
+
+# outgroup
+OG <- which(fit_ml$tree$tip.label == outgroup)
+
+# Root the maximum-likelihood tree using the outgroup
+tree <- root(fit_ml$tree, outgroup = OG, resolve.root = TRUE)
+
+# get bootstrap support (as proportions 0-1), then convert to percentages
+tree <- addConfidences(tree, bs)
+tree$node.label <- round(as.numeric(tree$node.label) * 100)
+tree <- ladderize(tree)
+
+write.tree(tree, file.path(out_dir, "ml_tree.nwk"))
+
+
+# ---- 8. Plot the tree -------------------------------------------------------
+# Tips are coloured by sequence group; the representatives (GROUP...) are
+# shown in bold so they stand out among the references.
+
+group_cols <- c(group1 = "#0072B2", group2 = "#D55E00", group3 = "#009E73",
+                group4 = "#CC79A7", group5 = "#E69F00", outgroup = "grey40")
+
+# outlets at which each sequence group was found (for the legend)
+outlet_table <- read.csv(here("results", "groups_by_outlet.csv"),
+                         row.names = 1, check.names = FALSE)
+group_outlets <- sapply(colnames(outlet_table), function(g) {
+  present <- rownames(outlet_table)[outlet_table[, g] > 0]
+  paste(sub("outlet_", "", present), collapse = ", ")
+})
+legend_text <- c(paste0("Group ", names(group_outlets),
+                        " (outlets ", group_outlets, ")"),
+                 "Outgroup")
+legend_text
+
+tip_info  <- labels[match(tree$tip.label, labels$label), ]
+tip_cols  <- group_cols[tip_info$group]
+tip_fonts <- ifelse(tip_info$type == "representative", 2, 1)   # 2 = bold
+
+plot_tree <- function() {
+  par(mar = c(1, 1, 1, 1))
+  plot(tree, tip.color = tip_cols, font = tip_fonts, cex = 0.7,
+       label.offset = 0.01, no.margin = FALSE)
+  nodelabels(tree$node.label, frame = "none", cex = 0.55, adj = c(1.2, -0.4))
+  add.scale.bar(cex = 0.6)
+  legend("bottomleft", legend = legend_text,
+         text.col = group_cols, bty = "n", cex = 0.7)
+}
+
+plot_tree()   # show in RStudio
+
+png(here("figures", "fig3_ml_tree.png"), width = 9, height = 9, units = "in", res = 300)
+plot_tree()
+dev.off()
+
+pdf(here("figures", "fig3_ml_tree.pdf"), width = 9, height = 9)
+plot_tree()
+dev.off()
+
+
+# ---- 9. Record package versions ---------------------------------------------
+
+writeLines(capture.output(sessionInfo()), file.path(out_dir, "sessionInfo_R.txt"))
