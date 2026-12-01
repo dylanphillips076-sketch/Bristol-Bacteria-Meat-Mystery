@@ -116,8 +116,12 @@ write.tree(tree, file.path(out_dir, "ml_tree.nwk"))
 # Tips are coloured by sequence group; the representatives (GROUP...) are
 # shown in bold so they stand out among the references.
 
-group_cols <- c(group1 = "#0072B2", group2 = "#D55E00", group3 = "#009E73",
-                group4 = "#CC79A7", group5 = "#E69F00", outgroup = "grey40")
+# ---- 8. Plot the tree -------------------------------------------------------
+# Tips are coloured by sequence group; the representatives are shown in bold
+# and the references in italics.
+
+group_cols <- c(group1 = "#0072B2", group2 = "#56B4E9", group3 = "#009E73",
+                group4 = "#CC79A7", group5 = "#D55E00", outgroup = "grey40")
 
 # outlets at which each sequence group was found (for the legend)
 outlet_table <- read.csv(here("results", "groups_by_outlet.csv"),
@@ -129,32 +133,47 @@ group_outlets <- sapply(colnames(outlet_table), function(g) {
 legend_text <- c(paste0("Group ", names(group_outlets),
                         " (outlets ", group_outlets, ")"),
                  "Outgroup")
-legend_text
 
-tip_info  <- labels[match(tree$tip.label, labels$label), ]
-tip_cols  <- group_cols[tip_info$group]
-tip_fonts <- ifelse(tip_info$type == "representative", 2, 1)   # 2 = bold
+# information for each tip, in the order of the tree
+tip_info <- labels[match(tree$tip.label, labels$label), ]
+tip_cols <- group_cols[tip_info$group]
+tip_fonts <- ifelse(tip_info$type == "representative", 2, 3)   # 2 = bold, 3 = italic
+
+# readable tip labels: "Genus species (accession)" and "GROUP 5 (outlet 01, seq068)"
+species_short <- sapply(strsplit(tip_info$species, " "),
+                        function(x) paste(x[1:2], collapse = " "))
+display_labels <- ifelse(
+  tip_info$type == "representative",
+  sub("GROUP(\\d+)_outlet(\\d+)_(seq\\d+)", "GROUP \\1 (outlet \\2, \\3)", tree$tip.label),
+  paste0(species_short, " (", sub("\\.\\d+$", "", tip_info$accession), ")")
+)
+tree_plot <- tree
+tree_plot$tip.label <- display_labels
+
+# bootstrap support: hide the root (set by the outgroup) and values below 50%
+support <- suppressWarnings(as.numeric(tree$node.label))
+support_text <- ifelse(is.na(support) | support < 50, "", support)
+support_text[1] <- ""
 
 plot_tree <- function() {
-  par(mar = c(1, 1, 1, 1))
-  plot(tree, tip.color = tip_cols, font = tip_fonts, cex = 0.7,
-       label.offset = 0.01, no.margin = FALSE)
-  nodelabels(tree$node.label, frame = "none", cex = 0.55, adj = c(1.2, -0.4))
+  par(mar = c(6, 1, 1, 1))
+  plot(tree_plot, tip.color = tip_cols, font = tip_fonts, cex = 0.7,
+       label.offset = 0.01)
+  nodelabels(support_text, frame = "none", cex = 0.55, adj = c(1.15, -0.5))
   add.scale.bar(cex = 0.6)
-  legend("bottomleft", legend = legend_text,
-         text.col = group_cols, bty = "n", cex = 0.7)
+  legend("bottom", inset = c(0, -0.14), xpd = TRUE, ncol = 2,
+         legend = legend_text, text.col = group_cols, bty = "n", cex = 0.7)
 }
 
 plot_tree()   # show in RStudio
 
-png(here("figures", "fig3_ml_tree.png"), width = 9, height = 9, units = "in", res = 300)
+png(here("figures", "fig3_ml_tree.png"), width = 9, height = 10, units = "in", res = 300)
 plot_tree()
 dev.off()
 
-pdf(here("figures", "fig3_ml_tree.pdf"), width = 9, height = 9)
+pdf(here("figures", "fig3_ml_tree.pdf"), width = 9, height = 10)
 plot_tree()
 dev.off()
-
 
 # ---- 9. Record package versions ---------------------------------------------
 
