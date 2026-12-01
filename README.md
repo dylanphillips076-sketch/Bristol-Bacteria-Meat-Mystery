@@ -612,8 +612,16 @@ references: 1,183 aa), consistent with complete ORF predictions in Step 4. The
 |---|---|
 | **Script** | `scripts/06_align_proteins_clustalo.sh` (Slurm job script) |
 | **Input** | `results/tree_input_proteins.fasta` |
-| **Output** | `results/tree_proteins_aligned.fasta`, `results/slurm-<jobID>.out` |
+| **Output** | `results/tree_proteins_aligned.fasta`, `results/slurm-20489266.out` |
 
+> [!IMPORTANT]
+> Blue Pebble is only available to University of Bristol users. The alignment is
+> included in the repository, so this step can be skipped. To repeat it without
+> Blue Pebble, run Clustal Omega locally:
+>
+> ```bash
+> clustalo -i results/tree_input_proteins.fasta -o results/tree_proteins_aligned.fasta --seqtype=Protein --outfmt=fasta
+> ```
 
 **Job settings:** 1 node, 1 task, 1000 MB memory, up to 1 hour, `teach_cpu`
 partition, module `clustal-omega/1.2.4-skoy`. Command run:
@@ -654,4 +662,15 @@ scp <username>@bp1-login.acrc.bris.ac.uk:slurm-<jobID>.out results/
 rm -r job_data
 ```
 
+> [!NOTE]
+> If `sbatch` reports "DOS line breaks", Git on Windows has converted the files
+> to Windows line endings. Fix them on Blue Pebble, then submit again:
+>
+> ```bash
+> sed -i 's/\r$//' job_data/06_align_proteins_clustalo.sh job_data/tree_input_proteins.fasta
+> ```
+
 </details>
+
+The job (ID 20489266) ran on bp1-compute189 on 28 November 2026 using Clustal
+Omega 1.2.4. 
