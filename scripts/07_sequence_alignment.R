@@ -167,8 +167,18 @@ plot_tree <- function() {
   par(mar = c(2, 1, 1, 1), xpd = NA)
   plot(tree_plot, tip.color = tip_cols, font = tip_fonts, cex = 0.75,
        label.offset = 0.01, underscore = TRUE)
-  nodelabels(support_text, frame = "none", col = "black", cex = 0.55,
-             adj = c(1.2, -0.3))
+  # bootstrap values with a white background so they don't sit on branch lines
+  pp <- get("last_plot.phylo", envir = .PlotPhyloEnv)        # node positions from the plot just drawn
+  node_ids <- (Ntip(tree_plot) + 1):(Ntip(tree_plot) + Nnode(tree_plot))
+  show <- support_text != ""
+  nx <- pp$xx[node_ids][show]
+  ny <- pp$yy[node_ids][show]
+  lab <- support_text[show]
+  w <- strwidth(lab, cex = 0.55)
+  h <- strheight(lab, cex = 0.55)
+  rect(nx - 1.15 * w, ny + 0.2 * h, nx - 0.05 * w, ny + 1.4 * h,
+       col = "white", border = NA)                             # white box behind each number
+  text(nx, ny, lab, adj = c(1.1, -0.4), cex = 0.55)            # number on top
   add.scale.bar(x = 0, y = 0, cex = 0.6)
   
   # legend panel
