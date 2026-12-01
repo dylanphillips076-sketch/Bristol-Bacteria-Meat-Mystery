@@ -112,11 +112,9 @@ tree <- ladderize(tree)
 write.tree(tree, file.path(out_dir, "ml_tree.nwk"))
 
 
-# ---- 8. Plot the tree -------------------------------------------------------
-# Tips are coloured by sequence group; the representatives (GROUP...) are
-# shown in bold so they stand out among the references.
 
 # ---- 8. Plot the tree -------------------------------------------------------
+
 # Tips are coloured by sequence group; the representatives are shown in bold
 # and the references in italics.
 
@@ -151,22 +149,40 @@ tree_plot <- tree
 tree_plot$tip.label <- display_labels
 
 # bootstrap support: hide the root (set by the outgroup) and values below 50%
+# bootstrap support shown as circles on nodes:
+# black >= 95%, grey 70-94%, white 50-69%; hidden below 50% and at the root
+support <- suppressWarnings(as.numeric(tree$node.label))
+node_bg <- ifelse(is.na(support) | support < 50, NA,
+                  ifelse(support >= 95, "black",
+                         ifelse(support >= 70, "grey60", "white")))
+# bootstrap support: hide the root (set by the outgroup) and values below 50%
 support <- suppressWarnings(as.numeric(tree$node.label))
 support_text <- ifelse(is.na(support) | support < 50, "", support)
 support_text[1] <- ""
 
 plot_tree <- function() {
-  par(mar = c(6, 1, 1, 1))
-  plot(tree_plot, tip.color = tip_cols, font = tip_fonts, cex = 0.7,
-       label.offset = 0.01)
-  nodelabels(support_text, frame = "none", cex = 0.55, adj = c(1.15, -0.5))
-  add.scale.bar(cex = 0.6)
-  legend("bottom", inset = c(0, -0.14), xpd = TRUE, ncol = 2,
-         legend = legend_text, text.col = group_cols, bty = "n", cex = 0.7)
+  layout(matrix(1:2, ncol = 1), heights = c(9, 1))   # more space for the tree, less for the legend
+  
+  # tree panel
+  par(mar = c(2, 1, 1, 1), xpd = NA)
+  plot(tree_plot, tip.color = tip_cols, font = tip_fonts, cex = 0.75,
+       label.offset = 0.01, underscore = TRUE)
+  nodelabels(support_text, frame = "none", col = "black", cex = 0.55,
+             adj = c(1.2, -0.3))
+  add.scale.bar(x = 0, y = 0, cex = 0.6)
+  
+  # legend panel
+  par(mar = c(0, 1, 0, 1))
+  plot.new()
+  legend("center", legend = legend_text, text.col = group_cols,
+         ncol = 2, bty = "n", cex = 0.75)
+  
+  layout(1)
 }
 
-plot_tree()   # show in RStudio
+plot_tree()
 
+graphics.off()   # closes any device left open, so the PNG isn't locked
 png(here("figures", "fig3_ml_tree.png"), width = 9, height = 10, units = "in", res = 300)
 plot_tree()
 dev.off()
