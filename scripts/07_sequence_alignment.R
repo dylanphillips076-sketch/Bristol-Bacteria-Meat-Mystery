@@ -95,7 +95,6 @@ set.seed(123)
 bs <- bootstrap.pml(fit_ml, bs = 100, optNni = TRUE, multicore = FALSE,
                     control = pml.control(trace = 0))
 
-
 # ---- 7. Root with the outgroup and add support values -----------------------
 
 # outgroup

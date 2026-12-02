@@ -79,18 +79,27 @@ eig <- pcoa_result$eig
 variance <- 100 * eig / sum(eig[eig > 0])
 round(variance[1:5], 1)
 
-axis_x <- paste0("PCoA1 (", round(variance[1], 1), "%)")
-axis_y <- paste0("PCoA2 (", round(variance[2], 1), "%)")
+# Axis labels with % variance explained
+axis_lab <- function(i) paste0("PCoA", i, " (", round(variance[i], 1), "%)")
 
-# Figure 1: PCoA coloured by food outlet
-fig_outlet <- ggplot(pcoa_df, aes(x = PCoA1, y = PCoA2, colour = outlet)) +
+# Figure 1: PCoA coloured by food outlet – (a) axes 1–2, (b) axes 3–4
+fig1a <- ggplot(pcoa_df, aes(x = PCoA1, y = PCoA2, colour = outlet)) +
   geom_point(size = 3, alpha = 0.8) +
-  labs(x = axis_x, y = axis_y, colour = "Food outlet") +
+  labs(x = axis_lab(1), y = axis_lab(2), colour = "Food outlet") +
   theme_classic()
+
+fig1b <- ggplot(pcoa_df, aes(x = PCoA3, y = PCoA4, colour = outlet)) +
+  geom_point(size = 3, alpha = 0.8) +
+  labs(x = axis_lab(3), y = axis_lab(4), colour = "Food outlet") +
+  theme_classic()
+
+fig_outlet <- fig1a + fig1b +
+  plot_layout(guides = "collect") +
+  plot_annotation(tag_levels = "a")
 
 fig_outlet
 ggsave(here("figures", "fig1_pcoa_by_outlet.png"), fig_outlet,
-       width = 7, height = 5, dpi = 300)
+       width = 10, height = 4.5, dpi = 300)
 
 
 # ---- 5. k-means + silhouette analysis to choose k ---------------------------
