@@ -80,95 +80,108 @@ install.packages(c("ape", "phangorn", "cluster", "ggplot2", "dplyr", "here"))
 pip install biopython pandas
 ```
 ---
+<br>
+<br>
 
-## How to reproduce the analysis
+# How to reproduce the analysis
 
 All commands are run from the repository root. Outputs of every step, including
 the manual ones, are included in the repository, so any step can be skipped to
 reproduce the steps that follow it.
 
+<br>
 
+| Step | What it does | Run in | Output |
+|:---:|---|---|---|
+| 1 | Combine and label sequences | Terminal | `all_sequences.fasta` |
+| 2 | Align DNA sequences | Blue Pebble HPC | `results/all_sequences_aligned.fasta` |
+| 3 | Find sequence groups | RStudio | Figures 1–2, `results/representatives.fasta` |
+| 4 | Predict ORFs and translate | Terminal | `results/representative_proteins.fasta` |
+| 5 | Identify proteins (BLASTP) | NCBI website + terminal | `results/blast_summary.csv` |
+| 6 | Prepare and align tree input | Terminal + Blue Pebble HPC | `results/tree_proteins_aligned.fasta` |
+| 7 | Build phylogenetic tree | RStudio | Figure 3 |
 
-**Setup: In terminal, clone the repository and install Python packages**
+---
+
+### Setup
+
 ```bash
 git clone https://github.com/dylanphillips076-sketch/Bristol-Bacteria-Meat-Mystery.git
 cd Bristol-Bacteria-Meat-Mystery
 pip install -r requirements.txt
 ```
 
-**Step 1: combine and label the sequences** (Bash)
+Install the R packages listed in [Software and dependencies](#software-and-dependencies).
+
+---
+
+### Step 1 · Combine and label the sequences
+
 ```bash
 bash scripts/01_prepare_data.sh
 grep -c ">" all_sequences.fasta   # should return 100
 ```
 
-**Step 2a: align the sequences** (Blue Pebble HPC, *manual*)
-See [Step 2a](#step-2a-multiple-sequence-alignment-clustal-omega-on-blue-pebble)
-for the commands. Output: `results/all_sequences_aligned.fasta`.
+---
 
-**Steps 2b–3: sequence groups and representatives** (R)
-Open `Bristol-Bacteria-Meat-Mystery.Rproj` in RStudio and run
-`scripts/03_sequence_groups.R` from top to bottom (missing packages are installed
-automatically). Output: `figures/`, `results/representatives.fasta`.
+### Step 2 · Align the sequences
 
-**Step 4: ORF prediction and translation** (Python)
+Run on Blue Pebble. See [Step 2 details](#step-2) for the full commands.
+
+---
+
+### Step 3 · Find sequence groups
+
+Open `Bristol-Bacteria-Meat-Mystery.Rproj` in RStudio, then run:
+
+```r
+source("scripts/03_sequence_groups.R")
+```
+
+---
+
+### Step 4 · Predict ORFs and translate
+
 ```bash
 python scripts/04_orf_prediction.py
 ```
-Output: `results/representative_proteins.fasta`.
 
-**Step 5: BLASTP and reference selection**
-Run BLASTP on the NCBI website (*manual*; see
-[Step 5](#step-5-blastp-searches-and-reference-selection) for the settings) and
-save the results as `results/blast/all_queries_blastp.xml`. Then process them:
+---
+
+### Step 5 · Identify the proteins
+
+1. Run `results/representative_proteins.fasta` through BLASTP on the NCBI website (see [Step 5 details](#step-5)).
+2. Save the XML result as `results/blast/all_queries_blastp.xml`, then run:
+
 ```bash
 python scripts/05_blastp.py
 ```
-References are chosen from `results/blast/reference_candidates.csv` (*manual*)
-and recorded in `results/selected_references.csv`.
 
-### Step 6: Prepare and align the proteins and references
+---
 
-**6a. Build the tree input file** (terminal)
+### Step 6 · Prepare and align the tree input
 
 ```bash
 python scripts/06_prepare_tree_input.py
 ```
 
-This downloads the selected reference proteins from NCBI (listed in `results/selected_references.csv`), relabels all sequences and writes `results/tree_input_proteins.fasta` (26 sequences). The downloaded references are cached in `results/references_raw.fasta`, so re-running does not contact NCBI again.
+Then align `results/tree_input_proteins.fasta` on Blue Pebble. See [Step 6 details](#step-6).
 
-**6b. Align on Blue Pebble** (Git Bash; log in as in [Step 2](#step-2-align-the-sequences-blue-pebble-hpc))
+---
 
-```bash
-# copy the input and job script to Blue Pebble
-scp results/tree_input_proteins.fasta scripts/06_align_proteins_clustalo.sh <username>@bp1-login.acrc.bris.ac.uk:~/job_data/
+### Step 7 · Build the phylogenetic tree
 
-# log in and submit the job
-ssh <username>@bp1-login.acrc.bris.ac.uk
-cd ~/job_data
-sbatch 06_align_proteins_clustalo.sh
-squeue --me          # wait until the job disappears from the queue
-exit
-
-# copy the alignment and log back into results/
-scp <username>@bp1-login.acrc.bris.ac.uk:~/job_data/tree_proteins_aligned.fasta results/
-scp <username>@bp1-login.acrc.bris.ac.uk:~/job_data/slurm-*.out results/
-```
-
-Output: `results/tree_proteins_aligned.fasta` (26 sequences × 1,556 columns).
-
-### Step 7: Build the phylogenetic tree (RStudio)
-
-Open `Bristol-Bacteria-Meat-Mystery.Rproj` in RStudio, then run:
+In RStudio:
 
 ```r
 source("scripts/07_phylogeny.R")
 ```
+<br>
+<br>
 
-This selects the substitution model, builds the maximum-likelihood tree with 100 bootstrap replicates, roots it on the *E. coli* outgroup and saves Figure 3 to `figures/fig3_ml_tree.png` and `.pdf`. The bootstrap takes several minutes.
 
 
-## Rational behind the methodology 
+# In-depth run through and results 
 
 Code in this repository adapts and extends material from the practical classes
 of **Introduction to Bioinformatics** (BIOLM0052, TB1), MSc Bioinformatics,
