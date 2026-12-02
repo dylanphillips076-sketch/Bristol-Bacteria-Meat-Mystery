@@ -619,7 +619,7 @@ genus but not a specific species.
 
 ---
 
-### Manual step 2: choosing references
+### Manual step 2: choosing references 
 
 References were chosen by hand from `results/blast/reference_candidates.csv`
 and recorded in `results/selected_references.csv` (columns: `group`,
