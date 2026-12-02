@@ -127,12 +127,48 @@ python scripts/05_blastp.py
 References are chosen from `results/blast/reference_candidates.csv` (*manual*)
 and recorded in `results/selected_references.csv`.
 
-**Step 6: alignment of proteins and references:** [To be added]
+### Step 6: Prepare and align the proteins and references
 
-**Step 7: phylogenetic tree:** [To be added]
+**6a. Build the tree input file** (terminal)
+
+```bash
+python scripts/06_prepare_tree_input.py
+```
+
+This downloads the selected reference proteins from NCBI (listed in `results/selected_references.csv`), relabels all sequences and writes `results/tree_input_proteins.fasta` (26 sequences). The downloaded references are cached in `results/references_raw.fasta`, so re-running does not contact NCBI again.
+
+**6b. Align on Blue Pebble** (Git Bash; log in as in [Step 2](#step-2-align-the-sequences-blue-pebble-hpc))
+
+```bash
+# copy the input and job script to Blue Pebble
+scp results/tree_input_proteins.fasta scripts/06_align_proteins_clustalo.sh <username>@bp1-login.acrc.bris.ac.uk:~/job_data/
+
+# log in and submit the job
+ssh <username>@bp1-login.acrc.bris.ac.uk
+cd ~/job_data
+sbatch 06_align_proteins_clustalo.sh
+squeue --me          # wait until the job disappears from the queue
+exit
+
+# copy the alignment and log back into results/
+scp <username>@bp1-login.acrc.bris.ac.uk:~/job_data/tree_proteins_aligned.fasta results/
+scp <username>@bp1-login.acrc.bris.ac.uk:~/job_data/slurm-*.out results/
+```
+
+Output: `results/tree_proteins_aligned.fasta` (26 sequences × 1,556 columns).
+
+### Step 7: Build the phylogenetic tree (RStudio)
+
+Open `Bristol-Bacteria-Meat-Mystery.Rproj` in RStudio, then run:
+
+```r
+source("scripts/07_phylogeny.R")
+```
+
+This selects the substitution model, builds the maximum-likelihood tree with 100 bootstrap replicates, roots it on the *E. coli* outgroup and saves Figure 3 to `figures/fig3_ml_tree.png` and `.pdf`. The bootstrap takes several minutes.
 
 
-## Code adaptation
+## Rational behind the methodology 
 
 Code in this repository adapts and extends material from the practical classes
 of **Introduction to Bioinformatics** (BIOLM0052, TB1), MSc Bioinformatics,
@@ -171,8 +207,7 @@ University of Bristol, 2026/27. Specific practicals are named in each step below
 
 - The eight `outlet_` folders were uploaded into `data/` by hand (drag and drop into
   the Codespace), keeping the folder structure so the outlet information was
-  preserved. A macOS system file (`.DS_Store`) in the original download was not
-  included.
+  preserved. 
 
 ---
 
@@ -188,16 +223,14 @@ were aligned first.
 **Input:** `all_sequences.fasta`
 **Output:** `results/all_sequences_aligned.fasta`, `results/slurm-20382747.out`
 
-> [!NOTE]
-> **Not a University of Bristol user?** Blue Pebble is only available to
-> University of Bristol users. The alignment used in this analysis is already
-> included as `results/all_sequences_aligned.fasta`, so this step can be skipped.
-> To repeat it, run Clustal Omega locally with default settings:
+> [!IMPORTANT]
+> **Not a University of Bristol user?** Blue Pebble is only available to University of Bristol users. The alignment used in this analysis is already included as `results/all_sequences_aligned.fasta`, so this step can be skipped. To repeat it, run Clustal Omega locally with default settings:
+>
 > ```bash
 > clustalo -i all_sequences.fasta -o results/all_sequences_aligned.fasta --outfmt=fasta
 > ```
-> or adapt `scripts/02_align_clustalo.sh` to another Slurm cluster by changing the
-> `--account`, `--partition` and `module load` lines.
+>
+> or adapt `scripts/02_align_clustalo.sh` to another Slurm cluster by changing the `--account`, `--partition` and `module load` lines.
 
 ### What the job does
 
