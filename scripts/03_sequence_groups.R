@@ -18,7 +18,7 @@
 
 # ---- 1. Packages ------------------------------------------------------------
 
-for (pkg in c("ape", "cluster", "ggplot2", "here")) {
+for (pkg in c("ape", "cluster", "ggplot2", "here", "patchwork")) {
   if (!require(pkg, character.only = TRUE)) install.packages(pkg)
   library(pkg, character.only = TRUE)
 }
@@ -146,14 +146,26 @@ km_final <- kmeans(pcoa_coords, centers = optimal_k, nstart = 25)
 pcoa_df$group <- factor(km_final$cluster)   # group numbers are arbitrary labels
 
 # Figure 2: PCoA coloured by inferred sequence group
-fig_group <- ggplot(pcoa_df, aes(x = PCoA1, y = PCoA2, colour = group)) +
+# Figure 2: PCoA coloured by sequence group – (a) axes 1–2, (b) axes 3–4
+fig2a <- ggplot(pcoa_df, aes(x = PCoA1, y = PCoA2, colour = group)) +
   geom_point(size = 3, alpha = 0.8) +
-  labs(x = axis_x, y = axis_y, colour = "Sequence group") +
+  labs(x = axis_lab(1), y = axis_lab(2),  colour = "Sequence group") +  scale_colour_manual(values = c("1" = "#0072B2", "2" = "#56B4E9", "3" = "#009E73",
+                                                                                                       "4" = "#CC79A7", "5" = "#D55E00")) +
   theme_classic()
+
+fig2b <- ggplot(pcoa_df, aes(x = PCoA3, y = PCoA4, colour = group)) +
+  geom_point(size = 3, alpha = 0.8) +
+  labs(x = axis_lab(3), y = axis_lab(4), colour = "Sequence group") +  scale_colour_manual(values = c("1" = "#0072B2", "2" = "#56B4E9", "3" = "#009E73",
+                                                                                                      "4" = "#CC79A7", "5" = "#D55E00")) +
+  theme_classic()
+
+fig_group <- fig2a + fig2b +
+  plot_layout(guides = "collect") +
+  plot_annotation(tag_levels = "a")
 
 fig_group
 ggsave(here("figures", "fig2_pcoa_by_group.png"), fig_group,
-       width = 7, height = 5, dpi = 300)
+       width = 10, height = 4.5, dpi = 300)
 
 # Which groups are found at which outlets?
 group_by_outlet <- table(Outlet = pcoa_df$outlet, Group = pcoa_df$group)
