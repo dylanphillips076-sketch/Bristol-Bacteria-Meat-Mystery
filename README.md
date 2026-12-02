@@ -48,12 +48,24 @@ flowchart TD
 | Bash | 5.2.21 | Step 1 |
 | Clustal Omega (Blue Pebble HPC) | 1.2.4 | Steps 2, 6 |
 | R | 4.6.2 | Steps 3, 7 |
-| ape, cluster, ggplot2, dplyr, here | see `results/sessionInfo_R.txt` | Step 3 |
-| phangorn | 2.12.1 | Step 7 |
 | Python | 3.14.2 | Steps 4–6 |
 | Biopython | 1.88 | Steps 4–6 |
 | pandas | 3.1.1 | Steps 5–6 |
 | NCBI BLASTP (web) | – | Step 5 |
+
+
+### R packages
+
+| Package | Version | Used for | Used in |
+|---|---|---|---|
+| ape | 5.8.1 | Distances, NJ tree, rooting, tree plot | Steps 3, 7 |
+| cluster | 2.1.8.3 | Silhouette widths | Step 3 |
+| ggplot2 | 4.0.4 | PCoA figures | Step 3 |
+| dplyr | 1.2.1 | Data handling | Step 3 |
+| here | 1.0.2 | Project-relative file paths | Steps 3, 7 |
+| phangorn | 2.12.1 | Model testing, ML tree, bootstrapping | Step 7 |
+
+
 
 **Install:**
 
