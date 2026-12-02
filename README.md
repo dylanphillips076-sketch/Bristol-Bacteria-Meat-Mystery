@@ -87,7 +87,9 @@ All commands are run from the repository root. Outputs of every step, including
 the manual ones, are included in the repository, so any step can be skipped to
 reproduce the steps that follow it.
 
-**Setup: clone the repository and install Python packages**
+
+
+**Setup: In terminal, clone the repository and install Python packages**
 ```bash
 git clone https://github.com/dylanphillips076-sketch/Bristol-Bacteria-Meat-Mystery.git
 cd Bristol-Bacteria-Meat-Mystery
