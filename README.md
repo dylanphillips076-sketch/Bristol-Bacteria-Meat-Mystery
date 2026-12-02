@@ -10,100 +10,178 @@ contains all code needed to reproduce the analysis in the accompanying report.
 
 ## Repository structure
 
+```mermaid
+flowchart TD
+    A["data/<br/>8 outlet folders, 100 FASTA files"]:::io
+
+    A --> S1["<b>01_prepare_data.sh</b> (Bash)<br/>Add outlet to headers, combine"]:::bash
+    S1 --> S2["<b>02_align_clustalo.sh</b> (Blue Pebble HPC)<br/>Clustal Omega DNA alignment"]:::hpc
+    S2 --> S3["<b>03_sequence_groups.R</b> (R)<br/>JC69 distances, PCoA, k-means + silhouette,<br/>medoid representatives"]:::r
+    S3 --> F12["Figures 1 & 2<br/>PCoA by outlet / by group"]:::io
+    S3 --> S4["<b>04_orf_prediction.py</b> (Python)<br/>Six-frame ORFs, table 11, translation"]:::py
+    S4 --> M1["<b>Manual:</b> NCBI BLASTP website<br/>RefSeq Select, download XML"]:::manual
+    M1 --> S5["<b>05_blastp.py</b> (Python)<br/>Parse XML, protein ID, reference candidates"]:::py
+    S5 --> M2["<b>Manual:</b> choose 4 references per group<br/>+ E. coli outgroup"]:::manual
+    M2 --> S6["<b>06_prepare_tree_input.py</b> (Python)<br/>Entrez efetch, tip labels"]:::py
+    S6 --> S6b["<b>06_align_proteins_clustalo.sh</b> (Blue Pebble HPC)<br/>Clustal Omega protein alignment"]:::hpc
+    S6b --> S7["<b>07_phylogeny.R</b> (R)<br/>Model test, ML tree, 100 bootstraps, rooting"]:::r
+    S7 --> F3["Figure 3<br/>Rooted ML tree"]:::io
+    F3 --> OUT["Likely pathogen and implicated outlets"]:::io
+
+    classDef bash fill:#e8e8e8,stroke:#555
+    classDef hpc fill:#f6d5a8,stroke:#b5761b
+    classDef r fill:#cfe2f3,stroke:#3d6fa5
+    classDef py fill:#d9ead3,stroke:#5b8a4c
+    classDef manual fill:#f4cccc,stroke:#b03a3a,stroke-dasharray: 5 5
+    classDef io fill:#ffffff,stroke:#333
 ```
-data/                          raw FASTA files, one folder per outlet (never modified)
-  outlet_01/ ... outlet_08/
-scripts/
-  01_prepare_data.sh           Step 1: combine and label sequences (Bash)
-  02_align_clustalo.sh         Step 2a: Slurm job - align sequences with Clustal Omega (Blue Pebble HPC)
-  03_sequence_groups.R         Steps 2b-3: distances, PCoA, clustering, representatives (R)
-combined/                      copies of each FASTA file with the outlet added to the header
-all_sequences.fasta            all 100 labelled sequences in one multi-FASTA file (unaligned)
-results/
-  all_sequences_aligned.fasta  Clustal Omega alignment of all 100 sequences
-  slurm-20382747.out           log from the Blue Pebble alignment job
-  silhouette_widths.csv        mean silhouette width for each k
-  groups_by_outlet.csv         number of sequences from each group at each outlet
-  sequence_groups.csv          group assigned to every sequence
-  representatives.fasta        one representative sequence per group (ungapped)
-  sessionInfo_R.txt            R and package versions
-figures/
-  fig1_pcoa_by_outlet.png      PCoA coloured by food outlet
-  fig2_pcoa_by_group.png       PCoA coloured by inferred sequence group
-  silhouette_widths.png        mean silhouette width against k
-```
+
+
+
 
 ---
 
 ## Software and dependencies
 
-| Step | Software | Version | Where it was run |
+| Software | Version | Used in |
+|---|---|---|
+| Bash | 5.2.21 | Step 1 |
+| Clustal Omega (Blue Pebble HPC) | 1.2.4 | Steps 2, 6 |
+| R | 4.6.2 | Steps 3, 7 |
+| Python | 3.14.2 | Steps 4–6 |
+| Biopython | 1.88 | Steps 4–6 |
+| pandas | 3.1.1 | Steps 5–6 |
+| NCBI BLASTP (web) | – | Step 5 |
+
+
+### R packages
+
+| Package | Version | Used for | Used in |
 |---|---|---|---|
-| 1 | Bash, `sed`, `cat` | [bash --version] | GitHub Codespaces (Ubuntu Linux) |
-| 2a | Git Bash (`ssh`, `scp`) | [ ] | Local Windows PC |
-| 2a | Slurm job scheduler | - | Blue Pebble HPC, University of Bristol |
-| 2a | Clustal Omega | 1.2.4 (module `clustal-omega/1.2.4-skoy`) | Blue Pebble HPC |
-| 2b-3 | R | [R.version.string] | RStudio on a local Windows PC |
-| 2b-3 | ape | [see results/sessionInfo_R.txt] | |
-| 2b-3 | cluster | [ ] | |
-| 2b-3 | ggplot2 | [ ] | |
-| 2b-3 | here | [ ] | |
+| ape | 5.8.1 | Distances, NJ tree, rooting, tree plot | Steps 3, 7 |
+| cluster | 2.1.8.3 | Silhouette widths | Step 3 |
+| ggplot2 | 4.0.4 | PCoA figures | Step 3 |
+| dplyr | 1.2.1 | Data handling | Step 3 |
+| here | 1.0.2 | Project-relative file paths | Steps 3, 7 |
+| phangorn | 2.12.1 | Model testing, ML tree, bootstrapping | Step 7 |
 
-Exact R package versions are saved automatically to `results/sessionInfo_R.txt`
-when `03_sequence_groups.R` is run.
 
+
+**Install:**
+
+**In R:**
+
+```r
+install.packages(c("ape", "phangorn", "cluster", "ggplot2", "dplyr", "here"))
+```
+**In Python:** 
+
+```bash
+pip install biopython pandas
+```
 ---
+<br>
+<br>
 
-## How to reproduce the analysis
+# How to reproduce the analysis
 
 All commands are run from the repository root. Outputs of every step, including
 the manual ones, are included in the repository, so any step can be skipped to
 reproduce the steps that follow it.
 
-**Setup: clone the repository and install Python packages**
+<br>
+
+| Step | What it does | Run in | Output |
+|:---:|---|---|---|
+| 1 | Combine and label sequences | Terminal | `all_sequences.fasta` |
+| 2 | Align DNA sequences | Blue Pebble HPC | `results/all_sequences_aligned.fasta` |
+| 3 | Find sequence groups | RStudio | Figures 1–2, `results/representatives.fasta` |
+| 4 | Predict ORFs and translate | Terminal | `results/representative_proteins.fasta` |
+| 5 | Identify proteins (BLASTP) | NCBI website + terminal | `results/blast_summary.csv` |
+| 6 | Prepare and align tree input | Terminal + Blue Pebble HPC | `results/tree_proteins_aligned.fasta` |
+| 7 | Build phylogenetic tree | RStudio | Figure 3 |
+
+---
+
+### Setup
+
 ```bash
 git clone https://github.com/dylanphillips076-sketch/Bristol-Bacteria-Meat-Mystery.git
 cd Bristol-Bacteria-Meat-Mystery
 pip install -r requirements.txt
 ```
 
-**Step 1: combine and label the sequences** (Bash)
+Install the R packages listed in [Software and dependencies](#software-and-dependencies).
+
+---
+
+### Step 1 · Combine and label the sequences
+
 ```bash
 bash scripts/01_prepare_data.sh
 grep -c ">" all_sequences.fasta   # should return 100
 ```
 
-**Step 2a: align the sequences** (Blue Pebble HPC, *manual*)
-See [Step 2a](#step-2a-multiple-sequence-alignment-clustal-omega-on-blue-pebble)
-for the commands. Output: `results/all_sequences_aligned.fasta`.
+---
 
-**Steps 2b–3: sequence groups and representatives** (R)
-Open `Bristol-Bacteria-Meat-Mystery.Rproj` in RStudio and run
-`scripts/03_sequence_groups.R` from top to bottom (missing packages are installed
-automatically). Output: `figures/`, `results/representatives.fasta`.
+### Step 2 · Align the sequences
 
-**Step 4: ORF prediction and translation** (Python)
+Run on Blue Pebble. See [Step 2 details](#step-2) for the full commands.
+
+---
+
+### Step 3 · Find sequence groups
+
+Open `Bristol-Bacteria-Meat-Mystery.Rproj` in RStudio, then run:
+
+```r
+source("scripts/03_sequence_groups.R")
+```
+
+---
+
+### Step 4 · Predict ORFs and translate
+
 ```bash
 python scripts/04_orf_prediction.py
 ```
-Output: `results/representative_proteins.fasta`.
 
-**Step 5: BLASTP and reference selection**
-Run BLASTP on the NCBI website (*manual*; see
-[Step 5](#step-5-blastp-searches-and-reference-selection) for the settings) and
-save the results as `results/blast/all_queries_blastp.xml`. Then process them:
+---
+
+### Step 5 · Identify the proteins
+
+1. Run `results/representative_proteins.fasta` through BLASTP on the NCBI website (see [Step 5 details](#step-5)).
+2. Save the XML result as `results/blast/all_queries_blastp.xml`, then run:
+
 ```bash
 python scripts/05_blastp.py
 ```
-References are chosen from `results/blast/reference_candidates.csv` (*manual*)
-and recorded in `results/selected_references.csv`.
 
-**Step 6: alignment of proteins and references:** [To be added]
+---
 
-**Step 7: phylogenetic tree:** [To be added]
+### Step 6 · Prepare and align the tree input
+
+```bash
+python scripts/06_prepare_tree_input.py
+```
+
+Then align `results/tree_input_proteins.fasta` on Blue Pebble. See [Step 6 details](#step-6).
+
+---
+
+### Step 7 · Build the phylogenetic tree
+
+In RStudio:
+
+```r
+source("scripts/07_phylogeny.R")
+```
+<br>
+<br>
 
 
-## Code adaptation
+
+# In-depth run through and results 
 
 Code in this repository adapts and extends material from the practical classes
 of **Introduction to Bioinformatics** (BIOLM0052, TB1), MSc Bioinformatics,
@@ -142,8 +220,7 @@ University of Bristol, 2026/27. Specific practicals are named in each step below
 
 - The eight `outlet_` folders were uploaded into `data/` by hand (drag and drop into
   the Codespace), keeping the folder structure so the outlet information was
-  preserved. A macOS system file (`.DS_Store`) in the original download was not
-  included.
+  preserved. 
 
 ---
 
@@ -159,16 +236,14 @@ were aligned first.
 **Input:** `all_sequences.fasta`
 **Output:** `results/all_sequences_aligned.fasta`, `results/slurm-20382747.out`
 
-> [!NOTE]
-> **Not a University of Bristol user?** Blue Pebble is only available to
-> University of Bristol users. The alignment used in this analysis is already
-> included as `results/all_sequences_aligned.fasta`, so this step can be skipped.
-> To repeat it, run Clustal Omega locally with default settings:
+> [!IMPORTANT]
+> **Not a University of Bristol user?** Blue Pebble is only available to University of Bristol users. The alignment used in this analysis is already included as `results/all_sequences_aligned.fasta`, so this step can be skipped. To repeat it, run Clustal Omega locally with default settings:
+>
 > ```bash
 > clustalo -i all_sequences.fasta -o results/all_sequences_aligned.fasta --outfmt=fasta
 > ```
-> or adapt `scripts/02_align_clustalo.sh` to another Slurm cluster by changing the
-> `--account`, `--partition` and `module load` lines.
+>
+> or adapt `scripts/02_align_clustalo.sh` to another Slurm cluster by changing the `--account`, `--partition` and `module load` lines.
 
 ### What the job does
 
@@ -434,16 +509,43 @@ outgroup chosen for the alignment and phylogeny.
 
 1. Open `results/representative_proteins.fasta` and copy all five sequences,
    including their FASTA headers (the headers are used to name each group).
-2. Go to [NCBI BLAST](https://blast.ncbi.nlm.nih.gov) → **Protein BLAST**.
-3. Paste the sequences into **Enter Query Sequence**.
-4. Set **Database** to **RefSeq Select proteins (refseq_select)**. Leave
-   **Organism** blank so the search is not biased towards any expected taxa.
-5. Leave **Algorithm** as **blastp** and the algorithm parameters at their
-   defaults (see table below), then click **BLAST**.
-6. When the search finishes, click **Download All → XML** (next to the RID).
-7. Rename the file `all_queries_blastp.xml` and save it in `results/blast/`.
 
-[Optional screenshots, e.g. `![Database selection](docs/images/blast_database.png)`]
+![alt text](image-1.png)
+
+
+
+2. Go to [NCBI BLAST](https://blast.ncbi.nlm.nih.gov) → **Protein BLAST**.
+
+
+
+![alt text](<navigate to protein blast.png>)
+
+
+3. Paste the sequences into **Enter Query Sequence**.
+
+
+
+![alt text](<NCBI blastp .png>)
+
+
+4. Set **Database** to **RefSeq Select proteins (refseq_select)** and set **Algorithm** to **blastp**. Leave **Organism** blank so the search is not biased towards any expected taxa.
+
+![alt text](<blastp and refeq.png>)
+
+
+5. When the search finishes, click **Download All → XML** (next to the RID).
+
+![alt text](<download all new .png>)
+
+
+6. Rename the file `all_queries_blastp.xml` and save it in `results/blast/`, this will overwrite the included file.
+The results may differ slightly from the original output because the NCBI website is constantly updated. 
+
+
+**Summary of BLAST settings used**
+
+The search was run with the following settings. Use the same settings to reproduce the results.
+
 
 | Setting | Value |
 |---|---|
@@ -517,7 +619,7 @@ genus but not a specific species.
 
 ---
 
-### Manual step 2: choosing references
+### Manual step 2: choosing references 
 
 References were chosen by hand from `results/blast/reference_candidates.csv`
 and recorded in `results/selected_references.csv` (columns: `group`,
@@ -674,3 +776,84 @@ rm -r job_data
 
 The job (ID 20489266) ran on bp1-compute189 on 28 November 2026 using Clustal
 Omega 1.2.4. 
+
+## Step 7 – Phylogenetic analysis (R)
+
+**Script:** [`scripts/07_phylogeny.R`](scripts/07_phylogeny.R)
+**Input:** `results/tree_proteins_aligned.fasta` (26 sequences × 1,556 columns, from Step 6) and `results/tree_labels.csv`
+**Adapted from:** the coronavirus phylogenetics practical (see [Code adaptation](#code-adaptation))
+
+### What it does
+
+1. Reads the protein alignment with `phangorn::read.phyDat(type = "AA")`.
+2. Compares protein substitution models (LG, WAG, JTT, each with and without +G and +I) using `modelTest()` and picks the model with the lowest AIC.
+3. Builds a neighbour-joining starting tree from maximum-likelihood distances (`dist.ml()` → `ape::nj()`).
+4. Fits and optimises a maximum-likelihood tree with the selected model (`pml()` → `optim.pml()`, NNI rearrangements).
+5. Estimates branch support with 100 bootstrap replicates (`bootstrap.pml()`), using a fixed random seed.
+6. Roots the tree on the outgroup (*Escherichia coli* RpoB, NP_418414), adds bootstrap values to the nodes and saves it in Newick format.
+7. Draws Figure 3. Tips are coloured by sequence group, with representatives in bold and references in italics. The legend lists the outlets where each group was found.
+
+### How to run
+
+Open `Bristol-Bacteria-Meat-Mystery.Rproj` in RStudio, then run:
+
+```r
+source("scripts/07_phylogeny.R")
+```
+
+> [!NOTE]
+> The bootstrap step takes several minutes. `multicore = FALSE` is used so that the script runs the same way on Windows, macOS and Linux.
+
+### Key parameters
+
+| Parameter | Value | Reason |
+|---|---|---|
+| Models compared | LG, WAG, JTT (± G, ± I) | Standard empirical models of amino-acid substitution |
+| Model selected | **LG+G(4)+I** | Lowest AIC (see below) |
+| Rate categories | 4 (gamma) | Standard discrete approximation of rate variation across sites |
+| Tree search | NNI | Default in `optim.pml()`; sufficient for 26 taxa |
+| Bootstrap replicates | 100 | As in the practical |
+| Random seed | `set.seed(123)` | Gives the same bootstrap values each time the script is run |
+| Outgroup | *E. coli* RpoB (NP_418414) | Pseudomonadota, outside the two phyla of the study sequences (Actinomycetota, Bacillota) |
+| Support shown | ≥ 50% | Lower values are hidden to keep the figure readable |
+
+### Model selection
+
+| Model | ΔAIC |
+|---|---|
+| **LG+G(4)+I** | **0** (AIC = 31,205.4; weight 0.64) |
+| LG+G(4) | 1.1 |
+| WAG+G(4)+I | 130.6 |
+| JTT+G(4)+I | 205.1 |
+| LG+I | 404.4 |
+| LG | 1,067.6 |
+
+LG fitted far better than WAG or JTT. Allowing rates to vary across sites (+G) gave the largest improvement. LG+G(4)+I and LG+G(4) are almost equally good (ΔAIC < 2; BIC slightly prefers LG+G(4)), so the choice between them is unlikely to change the tree. The full table is in `results/phylogeny/model_test.csv`.
+
+### Changes from the practical
+
+<!-- ⚠️ check each line against what your coronavirus practical actually did -->
+- **Protein instead of DNA:** the alignment is read with `type = "AA"`, and protein models (LG/WAG/JTT) are compared instead of nucleotide models.
+- **Model testing added (`modelTest`):** the model is chosen by AIC rather than fixed in advance.
+- **Fixed random seed:** the practical's bootstrap gave slightly different support values every run. `set.seed(123)` makes the results reproducible.
+- **Outgroup rooting:** the tree is rooted on a named outgroup, found with `which()`, so the direction of evolution can be interpreted.
+- **Custom figure:** tip colours, bold/italic labels, an outlet legend and bootstrap labels with a white background were added so that the tree answers the outbreak question directly.
+
+### Outputs
+
+| File | Contents |
+|---|---|
+| `results/phylogeny/model_test.csv` | AIC/BIC for every model tested |
+| `results/phylogeny/ml_tree.nwk` | Rooted ML tree with bootstrap support (Newick; opens in FigTree or iTOL) |
+| `figures/fig3_ml_tree.png` / `.pdf` | Figure 3 |
+| `results/sessionInfo_phylogeny.txt` | R and package versions |
+
+### Result
+
+<p align="center">
+  <img src="figures/fig3_ml_tree.png" alt="Rooted maximum-likelihood RpoB tree" width="700">
+</p>
+
+**Figure 3.** Maximum-likelihood phylogeny of RpoB protein sequences (LG+G(4)+I), rooted on *E. coli*. Bold tips are group representatives; italic tips are RefSeq references. Node labels show bootstrap support (%, 100 replicates; values < 50 hidden). Scale bar: amino-acid substitutions per site.
+
+Each representative falls within the clade of the genus identified by BLASTP (Step 5), with strong bootstrap support. The tree splits into Actinomycetota (groups 1, 3, 4) and Bacillota (groups 2, 5). **Group 5 clusters with *Staphylococcus aureus*** and was found only at **outlets 01 and 02**.
