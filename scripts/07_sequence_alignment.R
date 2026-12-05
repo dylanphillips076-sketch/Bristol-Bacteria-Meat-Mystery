@@ -111,6 +111,40 @@ tree <- ladderize(tree)
 write.tree(tree, file.path(out_dir, "ml_tree.nwk"))
 
 
+# ---- 7b. Sensitivity of the tree to the substitution model ----
+
+# Alternative models (no bootstrap; topology comparison only)
+fit_lg_g <- optim.pml(pml(nj_tree, aln, model = "LG", k = 4),
+                      optGamma = TRUE, rearrangement = "NNI",
+                      control = pml.control(trace = 0))
+
+fit_wag <- optim.pml(pml(nj_tree, aln, model = "WAG", k = 4, inv = 0.2),
+                     optGamma = TRUE, optInv = TRUE, rearrangement = "NNI",
+                     control = pml.control(trace = 0))
+
+alt_trees <- list("LG+G(4)" = fit_lg_g$tree, "WAG+G(4)+I" = fit_wag$tree)
+
+# 1. Topological difference from the main tree (0 = identical)
+rf <- sapply(alt_trees, function(t) RF.dist(fit_ml$tree, t))
+rf
+
+# 2. Closest relative(s) of each representative in a rooted tree
+sister_of <- function(tr, tip) {
+  tr <- root(tr, outgroup = outgroup, resolve.root = TRUE)
+  i <- which(tr$tip.label == tip)
+  parent <- tr$edge[tr$edge[, 2] == i, 1]
+  sisters <- setdiff(tr$tip.label[Descendants(tr, parent, type = "tips")[[1]]], tip)
+  paste(sort(sisters), collapse = "; ")
+}
+
+reps <- grep("^GROUP", fit_ml$tree$tip.label, value = TRUE)
+all_trees <- c(list("LG+G(4)+I (main)" = fit_ml$tree), alt_trees)
+
+sister_table <- sapply(all_trees, function(t) sapply(reps, sister_of, tr = t))
+sister_table
+
+write.csv(sister_table, here("results", "phylogeny", "model_sensitivity.csv"))
+
 
 # ---- 8. Plot the tree -------------------------------------------------------
 
@@ -197,6 +231,10 @@ plot_tree()
 dev.off()
 
 pdf(here("figures", "fig3_ml_tree.pdf"), width = 9, height = 10)
+plot_tree()
+dev.off()
+
+svg(here("figures", "fig3_ml_tree.svg"), width = 6.3, height = 8)
 plot_tree()
 dev.off()
 
