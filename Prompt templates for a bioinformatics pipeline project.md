@@ -247,12 +247,14 @@ are bacterial and I don't know which strand the gene is on.
 The practical kept the whole stop-to-stop fragment, which includes residues before the true
 start. I've read that bacteria also start translation at GTG and TTG, which are read as
 methionine when they're the initiation codon:
-[paste the passage or source you read]
+
 
 translate() turns an internal GTG into V and TTG into L, so searching the protein string for "M"
 only finds ATG starts. How can I find the first ATG, GTG or TTG in a stop-free fragment by
 checking the codons in the DNA, and then set the first residue to M? Would translate(cds=True)
 do this for me, and why might it not suit a search across whole fragments?
+
+Reference - Villegas A, Kropinski AM (2008)
 ```
 
 ### Mapping ORFs back to DNA coordinates
@@ -286,6 +288,7 @@ ATG. After accepting GTG/TTG, each ORF spans the whole sequence and matches the 
 Is this enough evidence that GTG/TTG is the true start? What else could I check? Separately,
 some runner-up ORFs are long and on the opposite strand ([650–702] aa); could high GC content
 explain this?
+Context: The reference Villegas A, Kropinski AM (2008) found around 19% of bacterial ORFs start with GTG/TTG codons 
 ```
 
 ## 7. Step 5: BLASTP and choosing references
@@ -297,8 +300,7 @@ These are the prompts I used to run BLASTP and choose references. I ran one comb
 ```text
 I'll run one BLASTP search with my [5] predicted proteins on the NCBI website, both to identify
 the protein and to pick reference sequences labelled with named species for a phylogeny.
-I've read NCBI's descriptions of the databases:
-[paste the NCBI help text on ClusteredNR, nr, RefSeq protein and RefSeq Select]
+
 
 Which database best suits choosing named-species references with taxonomic breadth, and what
 would I lose with each alternative? Should I restrict the organism?
@@ -315,7 +317,17 @@ with accession, protein name, species, bit score, E-value, % identity and query 
    alignment length, query start/end, bits and expect?
 2. How do I calculate % identity and query cover from those attributes?
 3. Only the first query was read. I suspect the file holds several XML documents joined
-   together. How could I split the text at each "<?xml" and parse each piece with io.StringIO?
+   together. How could I split the text at each "<?xml" and parse each piece?
+```
+### Species or genus?
+
+```text
+Several top hits from my BLAST summary  are "MULTISPECIES" entries labelled only with a
+genus at 100% identity, while the best named species is lower (e.g. 95%).
+
+What do MULTISPECIES entries represent? Given the gap between the top hit and the next species,
+which of my groups can I identify to species and which only to genus? Which group, if any, is a
+plausible food-poisoning pathogen?
 ```
 
 ### Filtering reference candidates
@@ -331,24 +343,15 @@ name. The species is in square brackets at the end of each description.
    best first), then the top 15 per query?
 ```
 
-### Species or genus?
-
-```text
-My BLAST summary is [paste]. Several top hits are "MULTISPECIES" entries labelled only with a
-genus at 100% identity, while the best named species is lower (e.g. 95%).
-
-What do MULTISPECIES entries represent? Given the gap between the top hit and the next species,
-which of my groups can I identify to species and which only to genus? Which group, if any, is a
-plausible food-poisoning pathogen?
-```
 
 ### Choosing the outgroup
 
 ```text
-My groups belong to two phyla, [Actinomycetota and Bacillota]. I want an outgroup outside both,
-with a well-annotated copy of the same protein, e.g. [Escherichia coli K-12]. How do I confirm
+1. My groups belong to two phyla, [Actinomycetota and Bacillota]. I want an outgroup outside both,
+with a well-annotated copy of the same protein. Make suggestions of potential outgroups for me to look up and verify. 
+2. How do I confirm
 the accession on NCBI Protein, and what should I expect in the alignment if the outgroup protein
-is much longer than the ingroup proteins ([1,342] vs [~1,180] aa)?
+is much longer than the ingroup proteins?
 ```
 
 ## 8. Step 6: Downloading references and aligning the proteins
@@ -374,7 +377,7 @@ accession in results/selected_references.csv, and I want the download to be repe
 ```text
 These labels become the tip names in my tree, so they must be informative (species and
 accession) but safe for Clustal Omega and R. Which characters cause problems in FASTA IDs and
-Newick trees? With re.sub, how do I replace everything except letters, numbers and underscores?
+Newick trees? What function do I use to replace everything except letters, numbers and underscores?
 ```
 
 ### Adapting the job script for proteins
@@ -605,57 +608,6 @@ My guess is [cause]. Am I right? What's the smallest fix, and does anything I've
 need undoing or rerunning?
 ```
 
-## 12. Writing the report
-
-These are the prompts I used while writing the 1,500-word report: to plan its structure, find and check sources, and get feedback on my own paragraphs. For the Methods I asked for a first draft from my own pipeline details, which I then rewrote.
-
-### Structuring the report around the brief
-
-```text
-The brief asks four questions: [how many groups and at which outlets; what protein; which taxa;
-how the evidence supports the likely pathogen and outlets]. My limit is [1,500] words.
-How should I split the words between Introduction, Methods, Results and Discussion, and which
-figure or table answers each question? Is an abstract usually counted in the word limit?
-```
-
-### Finding references
-
-```text
-For my Introduction I need sources for [the burden of foodborne illness in the UK; meat as a
-common vehicle; long-term effects of food poisoning on the gut; conserved single-copy genes such
-as rpoB for bacterial identification]. Search for peer-reviewed papers or official reports (FSA,
-UKHSA), give the full citation and DOI for each, and quote the sentence that supports my point so
-I can check it before citing. Tell me if a claim I want to make (e.g. "permanent" gut changes)
-goes further than the evidence.
-```
-
-### Feedback on my own paragraphs
-
-```text
-Here is a paragraph from my [Introduction]:
-[paste paragraph]
-
-Point out inaccurate terms (e.g. is "conserved domain" right here?), vague phrasing and claims
-that go beyond the cited source. Explain each problem before suggesting any rewording.
-```
-
-### Drafting the Methods
-
-```text
-Here are the details of my pipeline: [tools, versions, parameters and decisions for each step].
-Help me draft a ~300-word Methods section in the past tense, which I will rewrite in my own words.
-Mark anything I need to check with [square brackets], leave details that belong in the README
-out, and list the software papers I should cite. How should I justify choosing the medoid as
-each group's representative?
-```
-
-### Citations in Word
-
-```text
-I manage references in Zotero and my report is in Word on the web. Can I add Zotero citations
-there, and if not, what are my options? Once I have desktop Word, how do I install the Zotero
-add-in and set the citation style for the document?
-```
 
 ### Figures that stay sharp in Word
 
