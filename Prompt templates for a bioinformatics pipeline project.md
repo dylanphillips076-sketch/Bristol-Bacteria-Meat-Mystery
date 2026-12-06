@@ -13,23 +13,7 @@ Every prompt I wrote followed the same pattern:
 3. **What I've read**, pasted in where relevant (a paper's methods, package documentation, an NCBI help page).
 4. **The specific question**: which function or argument does this, how does it work, and what should I check afterwards.
 
-I've left anything specific to the project in `[square brackets]`. Once my own code worked, I used the review prompt below before writing it up.
 
-### Review prompt I used for my own code
-
-```text
-The practical code was:
-[paste practical lines]
-
-I've adapted it to [what changed and why]. My version is:
-[paste your code]
-
-1. Does it do what I intend? Point out any bug or edge case (e.g. wrong indexing, a step that
-   silently does nothing, a path that only works from one folder).
-2. Is anything I've added unnecessary, or done in a more complicated way than needed?
-3. For each change from the practical, give me a one-line justification I could put in a
-   README rationale table, or tell me if a change isn't justified.
-Don't rewrite the script; comment on it.
 ```
 
 ## 1. Project setup, Git and GitHub
@@ -86,8 +70,7 @@ In Bash, I have eight directories named outlet_01 to outlet_08, each containing 
 Two syntax questions:
 
 1. How can I loop over these numbered directories without typing each name out? Is there a
-   shorthand for a numeric range in a for loop, and how does that compare with a glob like
-   data/*/ ?
+   shorthand for a numeric range in a for loop?
 2. Inside the loop I have a variable holding a full file path (e.g. outlet_01/seq050.fasta).
    How do I strip the directory part so I'm left with just the filename, using shell syntax
    rather than an external command?
@@ -95,25 +78,13 @@ Two syntax questions:
 Please explain how each piece of syntax works rather than writing the script for me.
 ```
 
-### Editing headers with sed
-
-```text
-The practical's catFASTA.sh used grep "^>" to read headers but never changed them. I need every
-header to start with its outlet, e.g. >seq014 becomes >outlet_03_seq014, where the outlet is in
-a Bash variable, and I must not modify the raw files.
-
-1. In sed's s/pattern/replacement/, how do I anchor the match to the > at the start of the line?
-2. My replacement uses a variable: why does it need double quotes not single quotes, and why
-   ${outlet}_ rather than $outlet_ ?
-3. Should I use sed -i or redirect to a new file, given the raw data must stay untouched?
-```
 
 ### Avoiding overwritten files
 
 ```text
 My loop writes every edited file into one folder, combined/. Two outlets could contain files
 with the same name (e.g. both have seq001.fasta). What's the simplest naming change so nothing
-is overwritten, and what one-line check would confirm I still have [100] sequences at the end?
+is overwritten?
 ```
 
 ## 3. Step 2: Alignment on the HPC (Clustal Omega and Slurm)
@@ -140,9 +111,10 @@ My practical's script used --account=[worksheet code] and --partition=teach_cpu,
 now says "Invalid account or account/partition combination specified". I suspect the code
 belongs to a different unit.
 
-Which Slurm command lists the accounts and partitions my username is associated with, and how
-do I read its output? Then, how could I swap the code in my job script on the HPC with a single
-sed command rather than editing in nano?
+1. Which Slurm command lists the accounts and partitions my username is associated with?
+2.How do I read its output? 
+3. Then, how could I swap the code in my job script on the HPC with a single
+sed command, that is recordable? if i use nano the change can't be recorded that well for the readme
 ```
 
 ### Transferring files without zip
@@ -152,14 +124,6 @@ The worksheet zipped job_data before sending it with scp, but Git Bash on my PC 
 "zip: command not found". Which scp option copies a whole directory, and what does a trailing
 colon with no path (user@host:) mean as a destination? Also, why might ssh from a GitHub
 Codespace time out when the same command works from my PC on the university VPN?
-```
-
-### Line endings rejected by sbatch
-
-```text
-sbatch says "Batch script contains DOS line breaks (\r\n) instead of expected UNIX line breaks".
-The script reached the HPC via git pull on Windows. What one-line command removes the \r
-characters on the HPC, and should I also run it on the FASTA input before Clustal Omega reads it?
 ```
 
 ## 4. Step 3: Distances, PCoA, k-means and silhouette (R)
@@ -173,9 +137,9 @@ The practical ran dist.dna(hCoV19_alignment, model = "JC69") on an alignment wit
 My Clustal Omega alignment has long terminal gaps, because the sequences start and end at
 different positions, and I don't want gaps counted as differences.
 
-Which dist.dna() argument controls how gaps are handled, and what's the difference between
-removing a gapped column for every pair and removing it only for the pair being compared?
-Which one suits terminal gaps like mine?
+1. Which dist.dna() argument controls how gaps are handled
+2. What's the difference between removing a gapped column for every pair and removing it only for the pair being compared?
+3. Which one suits terminal gaps like mine?
 ```
 
 ### k-means with identical sequences
@@ -185,10 +149,8 @@ The practical tested k = 2:10 with kmeans() on 10 PCoA axes and chose k by mean 
 width. Many of my sequences are identical, and for large k kmeans() fails with "more cluster
 centers than distinct data points".
 
-How do I count the distinct points in a matrix of PCoA coordinates (allowing for tiny
-floating-point differences), so I can cap k automatically? Also, the practical set a seed
-before the final k-means but not inside the silhouette loop; where should set.seed() go so
-the whole search is reproducible?
+1. How do I count the distinct points in a matrix of PCoA coordinates, so I can cap k automatically? 
+2. The practical set a seed before the final k-means but not inside the silhouette loop; where should set.seed() go so the whole search is reproducible?
 ```
 
 ### Report-ready figures
@@ -253,7 +215,7 @@ function would repeat this for every group and return a named vector?
 My sequences vary in length because of trimming, so the medoid could be one of the shortest and
 miss part of the gene. I want evidence that each medoid is also complete.
 
-1. Which ape function removes alignment gaps, so I can measure each sequence's real length?
+1. Which function removes alignment gaps, so I can measure each sequence's real length?
 2. How do I count non-ACGT characters (ambiguous bases) per sequence?
 3. With dplyr, how would I list the 5 most central sequences per group with their lengths, to
    check the medoid isn't much shorter than the rest?
