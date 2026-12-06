@@ -1,19 +1,11 @@
-# Prompt templates for a bioinformatics pipeline project
-
-Dec 2, 2026 · @dylan
-
-## How to use these templates
-
-These are the prompts I used for my bioinformatics pipeline project, grouped by step. I knew the brief, wrote the code myself, and already knew which parts of each practical needed changing, so each prompt asks a targeted question about a specific function, argument or design choice rather than asking for a finished script.
-
-Every prompt I wrote followed the same pattern:
-
-1. **What the practical did**, with the relevant lines pasted in.
-2. **What I need instead, and why**, tied to the brief or to my data (e.g. protein not DNA, reproducible not random, Windows not Linux).
-3. **What I've read**, pasted in where relevant (a paper's methods, package documentation, an NCBI help page).
-4. **The specific question**: which function or argument does this, how does it work, and what should I check afterwards.
+# Acedemic integrity/ AI use 
 
 
+These are the prompts I used for my bioinformatics pipeline project, grouped by step. 
+
+Claude AI (anthropic) was used to run these prompts, all outputs were interpretted critically and were only used to suggest and troubleshoot rather than generate any of my scripts or text. 
+
+All code was still written myself - already knew which parts of each practical needed changing through research and critical comparison of this reports goals compared to the practicals.
 ```
 
 ## 1. Project setup, Git and GitHub
@@ -399,7 +391,7 @@ These are the prompts I used to adapt the coronavirus practical's tree-building 
 The practical loaded hCoV19_alignment from a package as DNA and used dist.dna(model = "JC69")
 then nj(). My input is a Clustal Omega protein alignment in FASTA format.
 
-Which phangorn function reads an aligned FASTA file as amino acids, and what argument sets the
+What function can I use to read an aligned FASTA file as amino acids, and what argument sets the
 data type? dist.dna() only works on DNA, so which function calculates distances between
 protein sequences under a protein model, before I pass them to nj() as in the practical?
 ```
@@ -408,9 +400,12 @@ protein sequences under a protein model, before I pass them to nj() as in the pr
 
 ```text
 The practical compared two DNA models by fitting each with pml() and calculating
-AIC(fitJC) - AIC(fitHKY). My data are proteins, and I've read this paper on amino-acid
-substitution models, which recommends empirical models such as LG, WAG and JTT:
-[paste the abstract or methods section]
+AIC(fitJC) - AIC(fitHKY). My data are proteins, and I've read papers on amino-acid
+substitution models, which recommend empirical models such as LG, WAG and JTT:
+Le SQ, Gascuel O (2008). "An improved general amino acid replacement matrix." Mol Biol Evol 25(7):1307–1320, doi:10.1093/molbev/msn067
+Simon Whelan, Nick Goldman, A General Empirical Model of Protein Evolution Derived from Multiple Protein Families Using a Maximum-Likelihood Approach, Molecular Biology and Evolution, Volume 18, Issue 5, May 2001, Pages 691–699, https://doi.org/10.1093/oxfordjournals.molbev.a003851
+David T. Jones, William R. Taylor, Janet M. Thornton, The rapid generation of mutation data matrices from protein sequences, Bioinformatics, Volume 8, Issue 3, June 1992, Pages 275–282, https://doi.org/10.1093/bioinformatics/8.3.275
+
 
 How would I get these protein models in phangorn? Is there a function that fits and compares
 several models at once by AIC, including versions with gamma rate variation (+G) and invariant
@@ -424,7 +419,8 @@ the model that won?
 ```text
 The practical's models assumed every site evolves at the same rate. RpoB has a highly conserved
 core and more variable surface regions, and my tree spans two phyla plus an outgroup. I've read:
-[paste a source on rate heterogeneity, e.g. Case et al. 2007's G and I estimates for rpoB]
+Case RJBoucher YDahllöf I, Holmström CDoolittle WF, Kjelleberg S 2007. Use of 16S rRNA and rpoB Genes as Molecular Markers for Microbial Ecology Studies. Appl Environ Microbiol 73:.
+https://doi.org/10.1128/AEM.01177-06
 
 What do the k and inv arguments of pml() control, and what do optGamma and optInv do in
 optim.pml()? Is k = 4 a sensible number of rate categories, and is the inv value only a
@@ -449,7 +445,7 @@ root_node(tree, OG), then added support with clade_support(), both from treesurg
 installed from GitHub. I want my pipeline to depend only on CRAN packages, so it's easier for
 others to run.
 
-Which ape function roots a tree by a tip's index (as found with which()), and what does
+Which phangorn function roots a tree by a tip's index (as found with which()), and what does
 resolve.root do? Which phangorn function adds bootstrap support from a list of bootstrap trees
 to an existing tree, and what scale are the values on?
 ```
@@ -475,9 +471,8 @@ My tree shows bootstrap values with nodelabels(support_text, frame = "none", adj
 Where internal branches are very short, the numbers sit on the vertical branch lines, and
 widening the figure only partly helps.
 
-Where does ape store the x/y position of each node after plot.phylo()? How could I use
-strwidth() and strheight() with rect() to draw a white box behind each number before text()?
-Is showing values as numbers (hiding those below 50) standard, or are coloured symbols preferred?
+Where does ape store the x/y position of each node after plot.phylo()? How could I draw a white box behind each number before text()?
+Is showing values as numbers (hiding those below 50) standard, or are coloured symbols with a key preferred?
 ```
 
 ### Figure layout and saving
@@ -493,32 +488,11 @@ function that draws the figure on screen, to PNG and to PDF.
 3. What units does the 0.2 scale bar show, and is it normal to give them only in the caption?
 ```
 
-### Interpreting the tree
-
-```text
-Here is my tree [attach figure], the BLAST summary [paste] and the groups-by-outlet table
-[paste]. Where each group sits, its bootstrap support, and whether that agrees with BLAST: does
-this support my identifications to species or genus? Which outlets are implicated for the likely
-pathogen, and what are the main limitations (one gene, near-identical close relatives, database
-coverage, model assumptions)?
-```
 
 ## 10. README and documentation
 
 These are the prompts I used while writing the README myself, step by step: the Markdown syntax I needed, and a review of my justifications.
 
-### Reviewing a rationale table
-
-```text
-My brief asks the README to explain the rationale for key methodological decisions. Here is my
-rationale table for [Step N] and the practical code it adapts:
-[paste table]
-[paste practical code]
-
-Does each "why" actually justify the change relative to the practical and the brief? Is any row
-vague, inaccurate or missing (e.g. something I changed but didn't explain)? Don't rewrite the
-table; point to the rows that need work and say why.
-```
 
 ### Heading links and the course reference
 
@@ -538,14 +512,6 @@ GitHub alert boxes (including a code block inside one), and for a collapsible <d
 that contains a code block? Which of these does VS Code's preview not render?
 ```
 
-### Instructions for people outside my university
-
-```text
-Two steps use my university's HPC and a web search with my own RID, so someone outside the
-university couldn't repeat them exactly. The outputs are in the repo. What should the README say
-so they can still reproduce the analysis (e.g. skip the step, or run Clustal Omega locally), and
-what's the convention for placeholders such as <username> in commands?
-```
 
 ### Pipeline diagram
 
@@ -559,53 +525,14 @@ script names, line breaks inside boxes, and classDef colours for each environmen
 manual steps)? Will VS Code's preview show it?
 ```
 
-### Software versions and requirements.txt
-
-```text
-My README's dependency table still has placeholders. I used Bash, Clustal Omega on the HPC, R with
-[ape, cluster, ggplot2, dplyr, here, phangorn, patchwork] and Python with [Biopython, pandas].
-
-1. Which commands print each version, in RStudio, the Codespace terminal and Git Bash?
-2. My setup step runs pip install -r requirements.txt, but the file doesn't exist. What should
-   it contain, where should it go, and why pin versions with == rather than use pip freeze?
-3. What's a simple layout: one table for software and a separate one for R packages?
-```
 
 ### Layout and readability
 
 ```text
-My "How to reproduce" section is a run of bold-text steps mixing prose and inline code, with
-out-of-date step labels (2a, 2b-3). Another student's README looks much cleaner.
-
 How do heading levels (#, ##, ###) set text size on GitHub, and can I set font size directly?
 How do I add space or a divider between sections? Would a summary table (step, what it does,
 where it runs, output) followed by one heading, one sentence and one code block per step be
 clearer, and what should stay in the detailed step sections instead?
-```
-
-## 11. Troubleshooting
-
-These are the general troubleshooting prompts I used for Git, file-path, terminal, BLAST and Codespaces problems. Giving the exact error, what I ran and where, plus my best guess at the cause, got me the fastest answers.
-
-| Problem | Prompt |
-| --- | --- |
-| Push rejected ("fetch first") | "My push was rejected with \[paste\]. I think another clone pushed first. Which pull options merge without rebasing or opening an editor, and what do I do if it reports a conflict?" |
-| File missing from GitHub | "\[File\] is on \[PC\] but not on GitHub. git status says \[paste\] and git log --oneline -3 says \[paste\]. Is it uncommitted, unpushed, or in a different clone?" |
-| Two copies of the project | "normalizePath(here::here()) shows \[OneDrive path\] but my repo is at \[local path\]. I think RStudio's \~ is my synced Documents folder. How do I open the local clone as the project and retire the other safely?" |
-| Script can't find a file | "read.FASTA() fails with \[paste\]. getwd() is \[path\]. I think Compile Report changed the working directory. Would here() fix it, and why?" |
-| Pasted commands misbehave | "After pasting several lines, Git Bash shows ^\[\[200\~ / PowerShell shows a >> prompt. What's happening, and how do I get back to a normal prompt?" |
-| Remote BLAST very slow | "NCBIWWW.qblast warns the request has taken over 10 minutes. Is that an error? Would one combined search on the website, parsed from the downloaded XML, be more reliable?" |
-| Codespace storage used up | "GitHub says my Codespaces storage allowance is used. Do stopped codespaces count? How do I free space without losing unpushed work?" |
-| Slow step | "\[Step\] has been running \[time\] on one core. How can I tell it's still working, and is there anything I can safely change to speed it up?" |
-
-### General debugging prompt
-
-```text
-I ran [command] in [Codespace / Git Bash / RStudio / the HPC] from [folder]. Full output:
-[paste output]
-
-My guess is [cause]. Am I right? What's the smallest fix, and does anything I've already done
-need undoing or rerunning?
 ```
 
 
