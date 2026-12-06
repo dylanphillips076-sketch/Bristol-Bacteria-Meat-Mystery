@@ -369,14 +369,19 @@ rm -r job_data
   `results/sequence_groups.csv`. Group numbers assigned by k-means are arbitrary
   labels.
 
+<br>
 
-### Figures
+**Figures**
 
-**Figure 1.** PCoA of pairwise JC69 distances, coloured by food outlet.
+**Figure 1.** PCoA of pairwise JC69 distances, coloured by food outlet: (a) axes 1–2, (b) axes 3–4. Outlets are intermixed on both pairs of axes.
 ![PCoA coloured by outlet](figures/fig1_pcoa_by_outlet.png)
 
-**Figure 2.** PCoA coloured by inferred sequence group (k-means, k = 5).
+
+
+**Figure 2.** PCoA coloured by inferred sequence group (k-means, k = 5): (a) axes 1–2, (b) axes 3–4. Group colours match the phylogeny in Figure 3.
+
 ![PCoA coloured by group](figures/fig2_pcoa_by_group.png)
+
 
 ---
 
