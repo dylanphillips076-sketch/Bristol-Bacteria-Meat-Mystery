@@ -314,8 +314,7 @@ rm -r job_data
 - `results/all_sequences_aligned.fasta` is read with `ape::read.FASTA()`.
 - Headers are trimmed to their first word, and the outlet is extracted from each
   header with a regular expression (`^(outlet_[0-9]+)_`).
-- The script checks that there are 100 sequences and that all have the same
-  (alignment) length ([N] columns).
+- The script checks that there are 100 sequences and that all have the same length (3,897 alignment columns).
 
 ### Pairwise distances
 
@@ -339,10 +338,9 @@ rm -r job_data
   PCoA (classical multidimensional scaling) is used to place each sequence in a
   low-dimensional space while preserving the pairwise distances as closely as
   possible. This makes clusters of similar sequences visible.
-- The percentage of variation explained by each axis is calculated from the
-  positive eigenvalues. PCoA1 and PCoA2 explain [x]% and [y]% respectively.
-- **Figure 1** (`figures/fig1_pcoa_by_outlet.png`): PCoA1 vs PCoA2, points coloured
-  by food outlet.
+- The percentage of variation explained by each axis is calculated from the positive eigenvalues. PCoA1 and PCoA2 explain 66.7% and 12.2% of the variation, and PCoA3 and PCoA4 a further 9.7% and 6.4% (95.0% in total).
+
+Produces **Figure 1** (`figures/fig1_pcoa_by_outlet.png`): (a) PCoA1 vs PCoA2 and (b) PCoA3 vs PCoA4, points coloured by food outlet.
 
 ### k-means clustering and silhouette analysis
 
@@ -359,9 +357,9 @@ rm -r job_data
   nearest other cluster (from -1 to 1; higher means better separated). The range of
   k is capped below the number of distinct sequences, because k-means cannot form
   more clusters than there are distinct points.
-- **Result:** k = [k] had the highest mean silhouette width ([value]; full table in
+- **Result:** k = 5 had the highest mean silhouette width (0.81; full table in
   `results/silhouette_widths.csv`, plot in `figures/silhouette_widths.png`).
-  [Explain whether this agrees with the clusters visible in Figure 1.]
+- This agrees with Figure 1: three clusters are visible on axes 1–2, and the largest of these separates into three on axes 3–4, giving five in total.
 - **Figure 2** (`figures/fig2_pcoa_by_group.png`): PCoA1 vs PCoA2, points coloured
   by inferred sequence group.
 - The distribution of groups across outlets is saved in
@@ -394,10 +392,14 @@ rm -r job_data
 - **Rationale:** the medoid is a real, observed sequence (unlike an average or
   consensus) and is the most typical member of its group, so it is unlikely to be
   an outlier or to carry unusual sequencing errors.
-- Selected representatives: [group 1: id], [group 2: id], [...]
+- Selected representatives: group 1, outlet_02_seq053; group 2, outlet_08_seq092; group 3, outlet_05_seq033; group 4, outlet_05_seq074; group 5, outlet_01_seq068
 - Alignment gaps are removed (`ape::del.gaps()`) and the sequences are saved, with
   the group added to the header, to `results/representatives.fasta` for ORF
   prediction.
+
+
+
+
 
 
 ---
@@ -434,8 +436,7 @@ python scripts/04_orf_prediction.py
 ```
 
 ### What it does
-1. Scans all six reading frames (three on each strand) for ORFs that start
-   with ATG and end at a stop codon, using the bacterial genetic code (table 11).
+1. Scans all six reading frames (three on each strand) for ORFs that start with ATG, GTG or TTG and end at a stop codon, using the bacterial genetic code (NCBI table 11).
 2. Lists the five longest ORFs per sequence.
 3. Selects the longest ORF as the predicted gene and checks that it starts with
    methionine (M), ends with a stop codon, and has a length divisible by 3.
@@ -464,29 +465,22 @@ from Exercise 8.4.
 | The script is divided into `# %%` cells | Allows step-by-step running in VS Code while remaining a standard Python script |
 
 ### Results
-Each sequence contains one dominant ORF on the + strand (frame 1), covering
-92–96% of the sequence. All selected ORFs start with M, end with a stop codon
-and have a length divisible by three. Secondary ORFs were much shorter and lay
-within the main gene, on other frames or the opposite strand, consistent with
-chance ("shadow") ORFs rather than real genes. The longest ORF was therefore
-selected for each sequence.
+Each sequence contains one dominant ORF on the + strand (frame 1) that spans the entire sequence, from a start codon at position 1 to a stop codon at the final base, so each sequence is one complete gene. All five begin with an alternative start codon (TTG in groups 1, 4 and 5; GTG in groups 2 and 3), so an ATG-only search would have truncated every protein. All selected ORFs are translated with an initial M, end with a stop codon and have a length divisible by three. Secondary ORFs were much shorter and lay within the main gene, on other frames or the opposite strand, consistent with chance ("shadow") ORFs rather than real genes. The longest ORF was therefore selected for each sequence.
 
 | Group | Representative from | Length (aa) | Mol. weight (kDa) | pI | GRAVY |
 |---|---|---|---|---|---|
-| 1 | outlet 02 | 1,089 | 120.8 | 4.92 | −0.464 |
-| 2 | outlet 08 | 1,154 | 129.0 | 4.91 | −0.455 |
-| 3 | outlet 05 | 1,076 | 118.9 | 4.83 | −0.335 |
-| 4 | outlet 05 | 1,073 | 118.4 | 4.83 | −0.343 |
-| 5 | outlet 01 | 1,136 | 127.5 | 4.85 | −0.427 |
+| 1 | outlet 02 | 1,187 | 131.7 | 4.87 | −0.474 |
+| 2 | outlet 08 | 1,204 | 134.9 | 4.97 | −0.467 |
+| 3 | outlet 05 | 1,168 | 128.6 | 4.77 | −0.316 |
+| 4 | outlet 05 | 1,162 | 128.1 | 4.75 | −0.345 |
+| 5 | outlet 01 | 1,183 | 133.2 | 4.91 | −0.434 |
+
+All five proteins are large (~128–135 kDa), acidic (pI ≈ 4.8–5.0) and hydrophilic (negative GRAVY), with no ambiguous residues. The group 3 and 4 representatives have very similar properties.
 
 All five proteins are large (~118–129 kDa), acidic (pI ≈ 4.8–4.9) and
 hydrophilic (negative GRAVY), with no ambiguous residues. The group 3 and 4
 representatives have very similar properties.
 
-### Limitations
-- Only ATG start codons are considered; bacteria can also use GTG or TTG,
-  so the true start may lie further upstream.
-- Each ORF ends at the end of its sequence, so no downstream sequence is included.
 
 ## Step 5: BLASTP searches and reference selection
 
@@ -597,7 +591,7 @@ project rather than adapted from a practical.
 | No organism restriction | Avoids biasing the results towards expected taxa |
 | NCBI default scoring settings | Standard, widely used settings for full-length protein searches |
 | Protein identity from the most common name among the top 20 hits | More robust than relying on a single top hit, which could be misannotated |
-| Reference candidates must have a two-word species name and no "sp.", "uncultured", "unclassified" or "metagenome" | References need a clear species name to label the tree; genus-only "MULTISPECIES" entries are excluded for the same reason |
+| Reference candidates must have a two-word species name and no "sp.", "uncultured", "unclassified" or "metagenome" | References need a clear species name to label the tree, so genus-only "MULTISPECIES" entries are excluded from the reference shortlist; they are retained in the full hit table (`blast_hits.csv`) and used for identification |
 | Hypothetical and partial proteins excluded | May be poorly annotated or incomplete |
 | Query cover ≥ 90% | Ensures references align across nearly the whole protein |
 | One hit per species | Avoids redundant strains of the same species and gives taxonomic breadth |
