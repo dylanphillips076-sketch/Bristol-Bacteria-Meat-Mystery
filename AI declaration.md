@@ -5,7 +5,7 @@ These are the prompts I used for my bioinformatics pipeline project, grouped by 
 
 Claude AI (anthropic) was used to run these prompts, all outputs were interpretted critically and were only used to suggest and troubleshoot rather than generate any of my scripts or text. 
 
-All code was still written myself - I already knew which parts of each practical needed changing through research and critical comparison of this reports goals compared to the practicals.
+All code was still written myself. These prompts are summaries of longer chats. 
 ```
 
 ## 1. Project setup, Git and GitHub
