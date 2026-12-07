@@ -97,7 +97,7 @@ reproduce the steps that follow it.
 | 2 | Align DNA sequences | Blue Pebble HPC | `results/all_sequences_aligned.fasta` |
 | 3 | Find sequence groups | RStudio | Figures 1–2, `results/representatives.fasta` |
 | 4 | Predict ORFs and translate | Terminal | `results/representative_proteins.fasta` |
-| 5 | Identify proteins (BLASTP) | NCBI website + terminal | `results/blast_summary.csv` |
+| 5 | Identify proteins (BLASTP) | NCBI website + terminal | `results/blast/blast_summary.csv` |
 | 6 | Prepare and align tree input | Terminal + Blue Pebble HPC | `results/tree_proteins_aligned.fasta` |
 | 7 | Build phylogenetic tree | RStudio | Figure 3 |
 
@@ -126,7 +126,7 @@ grep -c ">" all_sequences.fasta   # should return 100
 
 ### Step 2 · Align the sequences
 
-Run on Blue Pebble. See [Step 2 details](#step-2) for the full commands.
+Run on Blue Pebble. See [Step 2 details](#step-2a-multiple-sequence-alignment-clustal-omega-on-blue-pebble) for the full commands.
 
 ---
 
@@ -150,7 +150,7 @@ python scripts/04_orf_prediction.py
 
 ### Step 5 · Identify the proteins
 
-1. Run `results/representative_proteins.fasta` through BLASTP on the NCBI website (see [Step 5 details](#step-5)).
+1. Run `results/representative_proteins.fasta` through BLASTP on the NCBI website (see [Step 5 details]((#step-5-blastp-searches-and-reference-selection))).
 2. Save the XML result as `results/blast/all_queries_blastp.xml`, then run:
 
 ```bash
@@ -165,7 +165,7 @@ python scripts/05_blastp.py
 python scripts/06_prepare_tree_input.py
 ```
 
-Then align `results/tree_input_proteins.fasta` on Blue Pebble. See [Step 6 details](#step-6).
+Then align `results/tree_input_proteins.fasta` on Blue Pebble. See [Step 6 details](#step-6-multiple-sequence-alignment-msa-of-the-representative-reference-and-outgroup-proteins).
 
 ---
 
@@ -224,7 +224,7 @@ University of Bristol, 2026/27. Specific practicals are named in each step below
 
 ---
 
-## Step 2a: Multiple sequence alignment (Clustal Omega on Blue Pebble)
+## Step 2: Multiple sequence alignment (Clustal Omega on Blue Pebble)
 
 
 **Why an alignment was needed:** the sequences varied in length (3,126–3,615 bp),
@@ -305,7 +305,7 @@ rm -r job_data
 
 ---
 
-## Step 2b: Identifying sequence groups (R)
+## Step 3: Identifying sequence groups (R)
 
 **Script:** `scripts/03_sequence_groups.R` (sections 1-6)
 
@@ -383,7 +383,7 @@ Produces **Figure 1** (`figures/fig1_pcoa_by_outlet.png`): (a) PCoA1 vs PCoA2 an
 
 ---
 
-## Step 3: Representative sequences (R)
+### Representative sequences
 
 **Script:** `scripts/03_sequence_groups.R` (section 7)
 
@@ -509,7 +509,7 @@ outgroup chosen for the alignment and phylogeny.
 1. Open `results/representative_proteins.fasta` and copy all five sequences,
    including their FASTA headers (the headers are used to name each group).
 
-![alt text](image-1.png)
+![highlighted protein fasta output](image-1.png)
 
 
 
@@ -517,24 +517,24 @@ outgroup chosen for the alignment and phylogeny.
 
 
 
-![alt text](<navigate to protein blast.png>)
+![protein BLAST highlighted](<navigate to protein blast.png>)
 
 
 3. Paste the sequences into **Enter Query Sequence**.
 
 
 
-![alt text](<NCBI blastp .png>)
+![Query sequences pasted into the BLASTP search box](<NCBI blastp .png>)
 
 
 4. Set **Database** to **RefSeq Select proteins (refseq_select)** and set **Algorithm** to **blastp**. Leave **Organism** blank so the search is not biased towards any expected taxa.
 
-![alt text](<blastp and refeq.png>)
+![NCBI BLAST home page with Protein BLAST highlighted](<blastp and refeq.png>)
 
 
 5. When the search finishes, click **Download All → XML** (next to the RID).
 
-![alt text](<download all new .png>)
+![Query sequences pasted into the BLASTP search box](<download all new .png>)
 
 
 6. Rename the file `all_queries_blastp.xml` and save it in `results/blast/`, this will overwrite the included file.
@@ -846,6 +846,7 @@ LG fitted far better than WAG or JTT. Allowing rates to vary across sites (+G) g
 | `results/phylogeny/ml_tree.nwk` | Rooted ML tree with bootstrap support (Newick; opens in FigTree or iTOL) |
 | `figures/fig3_ml_tree.png` / `.pdf` | Figure 3 |
 | `results/sessionInfo_phylogeny.txt` | R and package versions |
+| `results/phylogeny/model_sensitivity.csv` | Group placements under LG+G(4)+I, LG+G(4) and WAG+G(4)+I (identical in all three) |
 
 ### Result
 
