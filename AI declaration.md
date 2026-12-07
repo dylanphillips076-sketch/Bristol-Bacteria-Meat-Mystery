@@ -3,9 +3,9 @@
 
 These are the prompts I used for my bioinformatics pipeline project, grouped by step. 
 
-Claude AI (anthropic) was used to run these prompts, all outputs were interpretted critically and were only used to suggest and troubleshoot rather than generate any of my scripts or text. 
+Claude AI (anthropic) was used to run these prompts, all outputs were interpretted critically and were only used to suggest and troubleshoot rather than generate any of my coding scripts or text. 
 
-All code was still written myself. These prompts are summaries of longer chats. 
+All code was still written myself. 
 ```
 
 ## 1. Project setup, Git and GitHub
